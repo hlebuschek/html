@@ -1,0 +1,152 @@
+{# templates/base.html #}
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Printer Inventory{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+
+  <!-- Локальный Bootstrap CSS -->
+  <link href="{% static 'css/vendor/bootstrap.min.css' %}" rel="stylesheet">
+
+  <!-- Локальный Bootstrap Icons -->
+  <link href="{% static 'css/vendor/bootstrap-icons.css' %}" rel="stylesheet">
+
+  <!-- Локальный Chart.js -->
+  <script src="{% static 'js/vendor/chart.min.js' %}"></script>
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="alternate icon" href="{% static 'favicon.ico' %}">
+  <link rel="apple-touch-icon" href="{% static 'favicon.svg' %}">
+
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}auth{% else %}guest{% endif %}">
+
+  {# NAVBAR #}
+  <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom shadow-sm sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'index' %}">
+        <i class="bi bi-printer"></i> Printer Inventory
+      </a>
+
+      {% if user.is_authenticated %}
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Переключить навигацию">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        {% with rm=request.resolver_match %}
+        {% with app=rm.app_name url=rm.url_name %}
+        <div class="collapse navbar-collapse" id="mainNav">
+          <ul class="navbar-nav me-auto">
+
+            {% if perms.contracts.access_contracts_app %}
+            <li class="nav-item">
+              <a class="nav-link {% if app == 'contracts' %}active{% endif %}" href="{% url 'contracts:list' %}">
+                <i class="bi bi-collection"></i> Устройства в договоре
+              </a>
+            </li>
+            {% endif %}
+
+            {% if perms.inventory.access_inventory_app %}
+            <li class="nav-item">
+              <a class="nav-link {% if app == 'inventory' or url == 'index' %}active{% endif %}" href="{% url 'index' %}">
+                <i class="bi bi-broadcast"></i> Опрос устройств
+              </a>
+            </li>
+            {% endif %}
+
+            {% if perms.monthly_report.access_monthly_report %}
+            <li class="nav-item">
+              <a class="nav-link {% if url == 'month_list' %}active{% endif %}" href="{% url 'month_list' %}">
+                <i class="bi bi-calendar3"></i> Ежемесячный отчёт
+              </a>
+            </li>
+            {% endif %}
+
+          </ul>
+
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button"
+                 data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-circle"></i> {{ user.username }}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end">
+
+                <li>
+                  <a class="dropdown-item" href="{% url 'access:permissions_overview' %}">
+                    <i class="bi bi-shield-check"></i> Мои права
+                  </a>
+                </li>
+
+                {% if user.is_staff %}
+                <li>
+                  <a class="dropdown-item" href="{% url 'admin:index' %}">
+                    <i class="bi bi-speedometer2"></i> Админ-панель
+                  </a>
+                </li>
+                {% endif %}
+
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <form method="post" action="{% url 'logout' %}" class="px-3 py-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                      <i class="bi bi-box-arrow-right"></i> Выйти
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        {% endwith %}
+        {% endwith %}
+      {% else %}
+        <div class="ms-auto">
+          <a class="btn btn-outline-primary" href="{% url 'login' %}">
+            <i class="bi bi-box-arrow-in-right"></i> Войти
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container-fluid mt-4 px-3">
+    {% if messages %}
+      <div class="mb-3">
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'secondary' }} mb-2" role="alert">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Toast контейнер для уведомлений -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055;"></div>
+
+  <!-- Локальный Bootstrap JS Bundle -->
+  <script src="{% static 'js/vendor/bootstrap.bundle.min.js' %}"></script>
+
+  <!-- Локальный Alpine.js (загружаем ПЕРЕД scripts блоком) -->
+  <script defer src="{% static 'js/vendor/alpine.min.js' %}"></script>
+
+  {% block scripts %}
+    <script>
+    function getCSRFToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+    </script>
+  {% endblock %}
+</body>
+</html>
